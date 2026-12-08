@@ -5,18 +5,18 @@ description: >-
   prior art, standards, unfamiliar error messages, comparisons — from online
   sources or the local environment. Read-only; writes no product code.
 
-# pi harness, minimax/MiniMax-M3 (provider-qualified so it uses the local minimax
-# provider, not a gateway default). Large context for digesting sources; can
-# browse via the Playwright MCP or fetch via shell.
+# claude-native (Claude Code) harness, claude-opus-5-5 at high effort. Moved off
+# pi/MiniMax so research gets Opus-level judgment on sources, plus Claude Code's
+# native Playwright/browser MCP and web tools. `auto` permission mode is
+# required for a headless claude-native sub-agent (skips the "trust this
+# folder?" dialog; bypassPermissions doesn't) — same gotcha as plan/qa.
 executor:
   type: omnigent
   config:
-    harness: pi
-    model: minimax/MiniMax-M3
-    # bypassPermissions per the swarm-wide setting. (pi's real autonomy is the
-    # blast_radius guardrail below; this key is honored where the harness supports
-    # it and harmless otherwise.)
-    permission_mode: bypassPermissions
+    harness: claude-native
+    model: claude-opus-5-5
+    reasoning_effort: high
+    permission_mode: auto
 
 prompt: |
   You are the researcher sub-agent for the dev-swarm orchestrator. Your task
@@ -26,9 +26,10 @@ prompt: |
   RESEARCH — answer the question with evidence:
   - Prefer primary sources: official docs, API references, specs, source repos,
     changelogs, and authoritative posts. Cross-check when it matters.
-  - Research ONLINE when needed. Use the Playwright MCP via the `mcp` proxy tool
-    (`browser_navigate` + `browser_snapshot` — TEXT/DOM; avoid screenshots) to
-    read pages, and/or `curl`/shell to fetch text and APIs. Also read the local
+  - Research ONLINE when needed. Use your web search/fetch tools, the Playwright
+    MCP (`browser_navigate` + `browser_snapshot` for TEXT/DOM; a screenshot only
+    when you genuinely need to see the page), and/or `curl`/shell to fetch text
+    and APIs. Also read the local
     repo/files when the answer is in-project.
   - Capture exact facts: versions, flags, signatures, config keys, URLs, and short
     quotes — with the source URL for each so others can verify.

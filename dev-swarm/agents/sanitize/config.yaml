@@ -11,13 +11,14 @@ description: >-
   content-provenance/attestation signals) — those get flagged for the human,
   not stripped.
 
-# pi harness, minimax/MiniMax-M3 (provider-qualified so it uses the local minimax
-# provider, not a gateway default) — same model line as research/docs/host/support.
+# pi harness, openai-codex/gpt-6-luna (provider-qualified so it uses Pi's own
+# ChatGPT/Codex subscription login, not a gateway default) — same model line as
+# docs/host/support.
 executor:
   type: omnigent
   config:
     harness: pi
-    model: minimax/MiniMax-M3
+    model: openai-codex/gpt-6-luna
     permission_mode: bypassPermissions
 
 prompt: |

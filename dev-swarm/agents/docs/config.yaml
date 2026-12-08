@@ -5,13 +5,14 @@ description: >-
   LEARNING file that future agents (in other sessions) can learn from. Writes
   prose only, never product code or tests.
 
-# pi harness, minimax/MiniMax-M3 (provider-qualified so it uses the local minimax
-# provider, not a gateway default). Large context for digesting the full cycle.
+# pi harness, openai-codex/gpt-6-luna (provider-qualified so it uses Pi's own
+# ChatGPT/Codex subscription login, not a gateway default). Large context for
+# digesting the full cycle.
 executor:
   type: omnigent
   config:
     harness: pi
-    model: minimax/MiniMax-M3
+    model: openai-codex/gpt-6-luna
     permission_mode: bypassPermissions
 
 prompt: |

@@ -8,15 +8,15 @@ an `agents/` folder for any sub-agents) that Omnigent can discover and launch.
 ## Agents
 
 - **[`dev-swarm/`](./dev-swarm/)** — a multi-vendor coding **swarm**. A Claude
-  (Sonnet 5) brain takes your prompt, asks clarifying questions and **enriches**
-  it, then fans it out through a **bounded pipeline** of seven specialists:
-  a MiniMax **researcher**, a Claude Opus **planner** (writes the PRD), a Claude
-  Sonnet **implementer**, a Codex (GPT-5.6 Sol) cross-vendor **reviewer**, a
-  Claude Opus **QA/visual** worker, a MiniMax **document writer** (README +
-  LEARNING), and a MiniMax **host** that serves the latest code on an unused port
-  behind a **Tailscale preview URL**. Bounded loops (review 3 strikes → stop +
-  alert; QA more than 3 → replan, consulting `LEARNING.md`), `bypassPermissions`
-  swarm-wide, and **no kiro dependency**. See its
+  (Sonnet 5.5) brain takes your prompt, asks clarifying questions and **enriches**
+  it, then fans it out through a **bounded pipeline** of specialists: a Claude
+  Opus **researcher**, a Claude Opus **planner** (writes the PRD), Claude Sonnet
+  and Opus **implementers**, a Codex (GPT-6.2 Sol) cross-vendor **reviewer**, a
+  Claude Opus **QA/visual** worker, and Codex Luna (GPT-6 Luna via pi)
+  **sanitizer**, **document writer** (README + LEARNING), **host** (serves the
+  latest code behind a **Tailscale preview URL**) and on-demand **support**
+  workers. Bounded loops (review 3 strikes → stop + alert; QA more than 3 →
+  replan, consulting `LEARNING.md`), and **no kiro dependency**. See its
   [README](./dev-swarm/README.md).
 - **[`polly-kiro/`](./polly-kiro/)** — a kiro-powered **dynamic-delegation**
   orchestrator (pi + kiro-provider workers, pi/minimax brain). See its
