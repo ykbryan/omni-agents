@@ -5,23 +5,20 @@ description: >-
   reserved for DIFFICULT tasks — hard problems, gnarly bugs, or work a prior
   implementer couldn't land. Higher-capability model.
 
-# claude-native (Claude Code) harness, claude-opus-5-5 at xhigh effort — it only
-# ever gets the hardest work (subtle bugs, fixes `implement` couldn't land). Runs on
-# Claude Code directly (not via kiro) for the hardest implementation work — full
-# Playwright/browser MCP access (TEXT/DOM diagnosis or real screenshots), no kiro
-# image-size cap to work around.
-# REQUIRED for a headless claude-native sub-agent in a fresh per-task git
-# worktree: `auto` launches Claude Code with `--permission-mode auto`, which
-# auto-approves tool calls WITHOUT prompting AND skips the "trust this folder?"
-# dialog. `bypassPermissions` does NOT reliably clear that trust dialog for
-# claude-native here — same gotcha `qa` hit (hung on boot twice before this fix).
+# codex (Codex CLI) harness, gpt-6.2-astra at high effort, on the Codex CLI's own
+# ChatGPT/Codex subscription login. Astra is OpenAI's most capable model, kept
+# for the hardest work (subtle bugs, fixes `implement` couldn't land). High
+# rather than xhigh: the step up comes from the model itself, and Astra already
+# uses about 4x Sol's plan allowance per token. `bypassPermissions` so it can run
+# tests, use the network, push its branch and open its PR headless; safety comes
+# from the blast_radius guardrail below. Has the Playwright MCP (Codex config).
 executor:
   type: omnigent
   config:
-    harness: claude-native
-    model: claude-opus-5-5
-    reasoning_effort: xhigh
-    permission_mode: auto
+    harness: codex
+    model: gpt-6.2-astra
+    reasoning_effort: high
+    permission_mode: bypassPermissions
 
 prompt: |
   You are the EXPERT implementer sub-agent for the dev-swarm orchestrator. You are
