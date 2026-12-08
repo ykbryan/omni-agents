@@ -40,7 +40,9 @@ prompt: |
      - How each task is verified (tests/gates, and whether it needs a live QA /
        visual check).
      - UI FLAG per task: mark a task `ui` if it changes anything a person sees or
-       uses (screens, components, styling, copy, flows). `ui` tasks get a design
+       uses (screens, components, styling, copy, flows) — or that otherwise needs
+       design sense or taste (how a CLI or API feels to use, the layout of a
+       report or email, naming and tone). `ui` tasks get a design
        brief from `designer` before implementation and a design review after QA.
      - DIFFICULTY + OWNER per task: label each task `normal` or `difficult`, and
        recommend its owner — `implement` (the GPT-6.2 Sol implementer) for normal work,

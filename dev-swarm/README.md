@@ -17,7 +17,7 @@ and never merges; the human merges the PRs.
 | **plan** | planner | `codex` | `gpt-6.2-astra` | high | PRD + clarifying questions (`explore`) |
 | **implement** | implementer | `codex` | `gpt-6.2-sol` | high | NORMAL tasks: review PRD, code + tests, open PR; Playwright browser (`implement`) |
 | **expert** | expert implementer | `codex` | `gpt-6.2-astra` | high | DIFFICULT tasks only: hard bugs / failed fixes; Playwright browser (`implement`) |
-| **review** | code reviewer | `codex` | `gpt-6.2-sol` | high | fresh-context diff review (`review`) |
+| **review** | code reviewer | `claude-native` | `claude-opus-5-5` | high | cross-model diff review (`review`) |
 | **qa** | QA / visual-check | `claude-native` | `claude-opus-5-5` | high | run & see: browser/visual (`review`) |
 | **designer** | designer | `claude-native` | `claude-opus-5-5` | high | design, taste, look & feel, UX, style: design brief before build + design review of the live app (`explore`/`review`) |
 | **sanitize** | sanitizer / content-integrity | `pi` (openai-codex) | `openai-codex/gpt-6-luna` | medium | scan diff for invisible/anomalous Unicode; flag possible disclosure signals to the human (`implement`) |
@@ -27,9 +27,9 @@ and never merges; the human merges the PRs.
 
 **Permissions:** the swarm runs headless, no per-action approval prompts. The
 pi workers (`docs`, `host`, `support`, `sanitize`) and the
-`codex` workers (`plan`, `implement`, `expert`, `review`) use **`bypassPermissions`**, which gives them
+`codex` workers (`plan`, `implement`, `expert`) use **`bypassPermissions`**, which gives them
 uninterrupted headless autonomy directly. The `claude-native` workers (`research`,
-`designer`, `qa`) use **`auto`** instead — `bypassPermissions`
+`designer`, `review`, `qa`) use **`auto`** instead — `bypassPermissions`
 (`--dangerously-skip-permissions`) does
 not reliably clear Claude Code's per-worktree "trust this folder?" dialog for a
 headless claude-native sub-agent in a fresh git worktree (confirmed: it hung on
@@ -67,7 +67,7 @@ activates the swarm — the brain answers directly, or (if it can't) dispatches
    is finalized into a clear PRD (scope, acceptance criteria, verification) that
    also **labels each task's difficulty** (normal/difficult) so the brain can route
    one owner per task, and **flags `ui` tasks**.
-   - **design** *(`ui` tasks only)* — `designer` (Claude Opus) turns the PRD into
+   - **design** *(`ui` tasks — anything needing design sense)* — `designer` (Claude Opus) turns the PRD into
      a design brief: layout, hierarchy, type, colour, states, motion, copy,
      accessibility and checkable design criteria. The implementer builds to it.
 3. **implement / expert — one owner per task** — the PRD labels each task's
@@ -78,7 +78,7 @@ activates the swarm — the brain answers directly, or (if it can't) dispatches
    opens its own PR. A fix `implement` can't land (repeated review/QA failures,
    HARD flags) **hands off** to `expert` with the full history — one at a time,
    never both at once.
-4. **review** (GPT-6.2 Sol via Codex CLI, fresh context) — judges the diff vs the PRD.
+4. **review** (Claude Opus, cross-model) — judges the diff vs the PRD.
    - fail → back to **implement**, retry.
    - **3 failures → STOP the whole swarm and alert the human** (with the review
      history). No silent looping.
@@ -127,16 +127,15 @@ It never opens a PR; the brain routes its output back into the pipeline at
 whichever stage needs it (usually `plan` for a root-cause that changes the
 plan, or straight to the task's owning implementer for a fix or scaffold).
 
-## Review and QA
+## Independent review
 
 Implementers run on **GPT via the Codex CLI** (GPT-6.2 Sol for normal tasks,
-GPT-6.2 Astra for difficult ones), and the reviewer runs **GPT-6.2 Sol on the
-Codex CLI** too — the same model family, kept by choice. Review is therefore a
-fresh-context second pass (it gets only the diff + PRD, never the worktree, and
-never edits), not a cross-model check. The independent, different-vendor gate is
-**qa on Claude Opus 5.5**, which runs the app and checks it works and looks
-right. Research also runs on **Claude Opus 5.5**; planning runs on **GPT-6.2
-Astra via the Codex CLI**. Only the implementer opens a PR.
+GPT-6.2 Astra for difficult ones); the reviewer runs **Claude Opus 5.5** — a
+different model family, so review is an independent cross-check, not the same
+model grading its own work. The reviewer gets only the diff + PRD (never the
+worktree) and never edits; only the implementer opens a PR. Run-and-see QA, the
+design review and research also run on **Claude Opus 5.5**; planning runs on
+**GPT-6.2 Astra via the Codex CLI**.
 
 ## LEARNING.md — cross-session memory
 
@@ -153,7 +152,7 @@ spending more fix attempts.
 browser MCP configured (`~/.claude.json`) — so real screenshots and live
 visual/UI checks work out of the box. `research` and `designer` also run on
 **`claude-native`** with the same access; `designer` uses real screenshots for
-its design review. `implement`, `expert` and `review`
+its design review. `implement` and `expert`
 (Codex CLI) and the pi workers (`host`, `support`) have the Playwright MCP
 configured in their own tool's settings; they should prefer TEXT/DOM
 (`browser_navigate` + `browser_snapshot`) and leave the systematic
@@ -162,10 +161,9 @@ pixel/visual pass to `qa`.
 ## Host requirements (the runner)
 
 - A **Claude provider** (`omnigent setup`) and Claude Code signed in — for the
-  brain, `research`, `designer`, `qa`.
+  brain, `research`, `designer`, `review`, `qa`.
 - **`codex`** (Codex CLI, authenticated) — for `plan` (`gpt-6.2-astra`),
-  `implement` (`gpt-6.2-sol`), `expert` (`gpt-6.2-astra`) and `review`
-  (`gpt-6.2-sol`). Models and
+  `implement` (`gpt-6.2-sol`) and `expert` (`gpt-6.2-astra`). Models and
   reasoning effort are pinned in each agent config.
 - **`pi`** signed in to the **openai-codex** (ChatGPT/Codex subscription)
   provider — `pi auth login openai-codex --no-browser` — for `docs`, `host`,
@@ -184,7 +182,7 @@ dev-swarm/
     plan/config.yaml         # codex gpt-6.2-astra (high) — PRD + questions
     implement/config.yaml    # codex gpt-6.2-sol (high) — normal implementer
     expert/config.yaml       # codex gpt-6.2-astra (high) — expert implementer (hard tasks)
-    review/config.yaml       # codex gpt-6.2-sol (high) — fresh-context review
+    review/config.yaml       # claude-native claude-opus-5-5 (high) — cross-model review
     qa/config.yaml           # claude-native opus-5.5 (high) — QA / visual
     designer/config.yaml     # claude-native claude-opus-5-5 (high) — design brief + design/UX review
     sanitize/config.yaml     # pi openai-codex/gpt-6-luna (medium) — invisible-Unicode / integrity scan

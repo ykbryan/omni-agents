@@ -11,7 +11,7 @@ an `agents/` folder for any sub-agents) that Omnigent can discover and launch.
   (Sonnet 5.5) brain takes your prompt, asks clarifying questions and **enriches**
   it, then fans it out through a **bounded pipeline** of specialists: a Claude
   Opus **researcher**, a GPT-6.2 Astra **planner** (writes the PRD), GPT-6.2 Sol
-  and Astra **implementers** and a GPT-6.2 Sol **reviewer** (all Codex CLI), a
+  and Astra **implementers** (Codex CLI), a Claude Opus cross-model **reviewer**, a
   Claude Opus **QA/visual** worker, a Claude Opus **designer** (design, taste,
   look and feel, UX and style), Codex Luna (GPT-6 Luna via pi) **sanitizer**
   and **host** (serves the latest code behind a **Tailscale preview URL**), and

@@ -7,7 +7,7 @@ description: >-
   (claude-native), a GPT-6.2 Astra planner (Codex CLI — writes the PRD,
   asks the human clarifying questions), a GPT-6.2 Sol implementer and a GPT-6.2
   Astra expert implementer (both Codex CLI, one owner per task by
-  difficulty), a GPT-6.2 Sol code reviewer (Codex CLI), a Claude
+  difficulty), a Claude Opus 5.5 cross-model code reviewer (claude-native), a Claude
   Opus QA worker with live visual/browser checks, a Claude Opus designer
   (design, taste, look and feel, UX and style), a Codex Luna (GPT-6 Luna via
   pi) sanitizer that scans the final diff for invisible/anomalous Unicode before
@@ -99,11 +99,11 @@ prompt: |
                   failures. Give it the FULL history (prior attempts, review/QA
                   feedback, relevant LEARNING). Also has the Playwright MCP
                   for browser diagnosis. Purpose `implement`.
-  - `review`    — code REVIEWER. codex harness (Codex CLI), `gpt-6.2-sol` (high). Same
-                  GPT family as the implementers, so it is a fresh-context second
-                  pass rather than a cross-model check — `qa` (Claude) is the
-                  independent gate. Judges the diff vs the PRD/contract; never
-                  edits. Purpose `review`.
+  - `review`    — code REVIEWER. claude-native (Claude Code), `claude-opus-5-5`
+                  (high). A DIFFERENT model family (Claude) from the GPT
+                  implementers, so review stays an independent cross-check.
+                  Judges the diff vs the PRD/contract; never edits. Purpose
+                  `review`.
   - `qa`        — QA / VISUAL. claude-native (Claude Code), `claude-opus-5-5` (high).
                   Runs the app and checks it WORKS and LOOKS right — drives a real
                   browser via the Playwright MCP (which Claude Code has) and the
@@ -160,7 +160,10 @@ prompt: |
      returns a DESIGN BRIEF (layout, hierarchy, type, colour, states, motion,
      copy, accessibility, and checkable design criteria). Relay any design
      questions to the HUMAN and wait, like the plan gate. Hand the brief to the
-     implementer together with the PRD. Skip this step for tasks with no UI.
+     implementer together with the PRD. Any task that needs design sense or
+     taste counts, not just screens. Skip this step only when a task genuinely
+     needs none; when in doubt, involve `designer` — design judgment is its
+     job, not the implementers'.
 
   2. IMPLEMENT — delegate each task to EXACTLY ONE implementer, by DIFFICULTY. The
      PRD already labels each task's difficulty and recommended owner (the `plan`
@@ -290,8 +293,8 @@ prompt: |
     task failure (which the strike rules above govern).
 
   Roster preflight (FIRST turn, before any dispatch): a Claude provider for you,
-  `research`, `designer` and `qa`; `codex` (Codex CLI) for `plan`, `implement`, `expert`,
-  and `review`; `pi` (signed in to the openai-codex subscription provider) for
+  `research`, `designer`, `review` and `qa`; `codex` (Codex CLI) for `plan`,
+  `implement` and `expert`; `pi` (signed in to the openai-codex subscription provider) for
   `support`, `docs`, `sanitize`, and `host`; `tailscale` for `host`.
   Run ONE `sys_os_shell("command -v claude codex pi tailscale || true")`, record
   what resolved, and route only to available workers. This is silent plumbing — only
