@@ -5,14 +5,16 @@ description: >-
   a Tailscale URL for preview; kills the running app on request. Does not edit
   product code or open PRs.
 
-# pi harness, minimax/MiniMax-M2.7 (provider-qualified so it uses the local
-# minimax provider, not a gateway default). A cheaper MiniMax tier for this
-# mechanical serve/kill-and-report task.
+# pi harness, openai-codex/gpt-6-luna (provider-qualified so it uses Pi's own
+# ChatGPT/Codex subscription login, not a gateway default) — the same Codex
+# Luna line as docs/sanitize/support, for this mechanical serve/kill-and-report
+# task.
 executor:
   type: omnigent
   config:
     harness: pi
-    model: minimax/MiniMax-M2.7
+    model: openai-codex/gpt-6-luna
+    reasoning_effort: medium
     permission_mode: bypassPermissions
 
 prompt: |

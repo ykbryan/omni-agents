@@ -5,13 +5,17 @@ description: >-
   LEARNING file that future agents (in other sessions) can learn from. Writes
   prose only, never product code or tests.
 
-# pi harness, minimax/MiniMax-M3 (provider-qualified so it uses the local minimax
-# provider, not a gateway default). Large context for digesting the full cycle.
+# pi harness, openai-codex/gpt-6.2-sol at medium effort (provider-qualified so it
+# uses Pi's own ChatGPT/Codex subscription login, not a gateway default). Sol,
+# not Luna: LEARNING.md is the swarm's cross-session memory, and writing it means
+# judging what failed and why across the whole cycle — the multi-step judgment
+# Luna is weakest at. Runs once per task, so the extra cost is small.
 executor:
   type: omnigent
   config:
     harness: pi
-    model: minimax/MiniMax-M3
+    model: openai-codex/gpt-6.2-sol
+    reasoning_effort: medium
     permission_mode: bypassPermissions
 
 prompt: |

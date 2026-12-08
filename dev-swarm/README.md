@@ -2,9 +2,9 @@
 
 A multi-vendor coding **swarm**. A Claude (Sonnet 5.5) brain takes your prompt,
 enriches it, fans it out into tasks, and drives each through a bounded pipeline of
-nine specialists — Claude (direct SDK and claude-native), GPT (Codex CLI),
-and MiniMax —
-plus a tenth, on-demand MiniMax `support` worker for debugging,
+nine specialists — Claude (direct SDK and claude-native), GPT-6.2 Sol
+(Codex CLI and pi) and Codex Luna (GPT-6 Luna via pi) —
+plus a tenth, on-demand GPT-6.2 Sol `support` worker for debugging,
 troubleshooting, log/data analysis, and boilerplate. The brain writes no code
 and never merges; the human merges the PRs.
 
@@ -12,22 +12,22 @@ and never merges; the human merges the PRs.
 
 | Role | Worker | Harness | Model | Effort | Purpose |
 |---|---|---|---|---|---|
-| **brain** | dev-swarm | `claude-sdk` | `claude-sonnet-5-5` | medium | takes the goal, fans out, orchestrates |
-| **research** | researcher | `pi` (minimax) | `minimax/MiniMax-M3` | — | online / local research (`explore`) |
+| **brain** | dev-swarm | `claude-sdk` | `claude-sonnet-5-5` | high | takes the goal, fans out, orchestrates |
+| **research** | researcher | `claude-native` | `claude-opus-5-5` | high | online / local research; native browser (`explore`) |
 | **plan** | planner | `claude-native` | `claude-opus-5-5` | xhigh | PRD + clarifying questions (`explore`) |
 | **implement** | implementer | `claude-native` | `claude-sonnet-5-5` | high | NORMAL tasks: review PRD, code + tests, open PR; native browser (`implement`) |
-| **expert** | expert implementer | `claude-native` | `claude-opus-5-5` | high | DIFFICULT tasks only: hard bugs / failed fixes; native browser (`implement`) |
-| **review** | code reviewer | `codex` | `gpt-5.6-sol` | high | cross-model diff review (`review`) |
+| **expert** | expert implementer | `claude-native` | `claude-opus-5-5` | xhigh | DIFFICULT tasks only: hard bugs / failed fixes; native browser (`implement`) |
+| **review** | code reviewer | `codex` | `gpt-6.2-sol` | high | cross-model diff review (`review`) |
 | **qa** | QA / visual-check | `claude-native` | `claude-opus-5-5` | high | run & see: browser/visual (`review`) |
-| **sanitize** | sanitizer / content-integrity | `pi` (minimax) | `minimax/MiniMax-M3` | — | scan diff for invisible/anomalous Unicode; flag possible disclosure signals to the human (`implement`) |
-| **docs** | document writer | `pi` (minimax) | `minimax/MiniMax-M3` | — | README + LEARNING (`implement`) |
-| **host** | host / preview | `pi` (minimax) | `minimax/MiniMax-M2.7` | — | serve latest on an unused port + Tailscale URL (`implement`) |
-| **support** | support (on-demand) | `pi` (minimax) | `minimax/MiniMax-M3` | — | debug/troubleshoot, log/data analysis, boilerplate (`explore`/`implement`) |
+| **sanitize** | sanitizer / content-integrity | `pi` (openai-codex) | `openai-codex/gpt-6-luna` | medium | scan diff for invisible/anomalous Unicode; flag possible disclosure signals to the human (`implement`) |
+| **docs** | document writer | `pi` (openai-codex) | `openai-codex/gpt-6.2-sol` | medium | README + LEARNING (`implement`) |
+| **host** | host / preview | `pi` (openai-codex) | `openai-codex/gpt-6-luna` | medium | serve latest on an unused port + Tailscale URL (`implement`) |
+| **support** | support (on-demand) | `pi` (openai-codex) | `openai-codex/gpt-6.2-sol` | high | debug/troubleshoot, log/data analysis, boilerplate (`explore`/`implement`) |
 
 **Permissions:** the swarm runs headless, no per-action approval prompts. The
-pi/minimax workers (`research`, `docs`, `host`, `support`, `sanitize`) and the
+pi workers (`docs`, `host`, `support`, `sanitize`) and the
 `codex` reviewer uses **`bypassPermissions`**, which gives them
-uninterrupted headless autonomy directly. The `claude-native` workers (`plan`, `qa`,
+uninterrupted headless autonomy directly. The `claude-native` workers (`research`, `plan`, `qa`,
 `implement`, `expert`) use **`auto`** instead — `bypassPermissions`
 (`--dangerously-skip-permissions`) does
 not reliably clear Claude Code's per-worktree "trust this folder?" dialog for a
@@ -88,7 +88,7 @@ activates the swarm — the brain answers directly, or (if it can't) dispatches
    - **more than 3 failures → back to `plan`** to re-plan with the QA feedback +
      whatever LEARNING had (the plan, not just the code, is likely wrong).
    - pass → sanitize.
-6. **sanitize** (MiniMax M3 via pi) — scans the final diff for invisible or
+6. **sanitize** (Codex Luna via pi) — scans the final diff for invisible or
    anomalous Unicode (zero-width characters, bidi control characters — the
    Trojan Source class, CVE-2021-42574, homoglyphs). Cleans unambiguous noise
    directly; anything that could be an intentional signal — an
@@ -112,7 +112,7 @@ preview never shows stale code.
 worker's report needs deeper diagnostic digging, raw logs/data need making
 sense of before planning or fixing anything, or a task needs
 boilerplate/scaffolding generated before an implementer should spend tokens on
-it. It runs on **MiniMax M3 via pi** — the same model line as `research`/`docs`,
+it. It runs on **GPT-6.2 Sol at high effort via pi** (root-causing needs judgment),
 kept free of the fixed pipeline — and returns root-cause findings, log/data
 analysis, or scaffold files (written directly into the worktree when asked).
 It never opens a PR; the brain routes its output back into the pipeline at
@@ -122,11 +122,11 @@ plan, or straight to the task's owning implementer for a fix or scaffold).
 ## Independent review
 
 Implementers run **Claude (Sonnet 5.5 normal / Opus 5.5 expert) on claude-native**; the
-reviewer runs **GPT-5.6 Sol on the Codex CLI** — a different model line, so review is
+reviewer runs **GPT-6.2 Sol on the Codex CLI** — a different model line, so review is
 an independent cross-check, not the same model grading its own work. The reviewer
 gets only the diff + PRD (never the worktree) and never edits; only the implementer
-opens a PR. Planning and run-and-see QA run on **Claude Opus 5.5**; review runs on
-**GPT-5.6 Sol via the Codex CLI**.
+opens a PR. Research, planning and run-and-see QA run on **Claude Opus 5.5**; review runs on
+**GPT-6.2 Sol via the Codex CLI**.
 
 ## LEARNING.md — cross-session memory
 
@@ -139,27 +139,26 @@ spending more fix attempts.
 
 ## Visual QA & browser access
 
-Only `qa` runs on **`claude-native`** (Claude Code), which has the Playwright/
-browser MCP configured (`~/.claude.json`) and verified working — so real
-screenshots and live visual/UI checks work out of the box. `implement` and
-`expert` also run on **`claude-native`**, so they have the same native
-Playwright MCP access — TEXT/DOM snapshots or a real screenshot when they
-genuinely need to see something, though the systematic pixel/visual pass stays
-`qa`'s job. `review` (Codex CLI) and `research`, `host` (minimax on pi) have
-the Playwright MCP too, but are **text/DOM only** (`browser_navigate` +
-`browser_snapshot`) — a screenshot is a large image and these models
-reject it with `context_length_exceeded`.
+`qa` runs on **`claude-native`** (Claude Code), which has the Playwright/
+browser MCP configured (`~/.claude.json`) — so real screenshots and live
+visual/UI checks work out of the box. `research`, `implement` and `expert`
+also run on **`claude-native`**, so they have the same native Playwright MCP
+access — TEXT/DOM snapshots or a real screenshot when they genuinely need to
+see something, though the systematic pixel/visual pass stays `qa`'s job.
+`review` (Codex CLI) and the pi workers (`host`, `support`) are
+**text/DOM only** if they browse (`browser_navigate` + `browser_snapshot`).
 
 ## Host requirements (the runner)
 
-- A **Claude provider** (`omnigent setup`) — for the brain, `qa`,
-  `implement`, `expert`, `plan`.
+- A **Claude provider** (`omnigent setup`) and Claude Code signed in — for the
+  brain, `research`, `qa`, `implement`, `expert`, `plan`.
 - **`codex`** (Codex CLI, authenticated) — for `review`. The model
-  (`gpt-5.6-sol`) is taken from your `~/.codex/config.toml` default, not
-  pinned in the agent config; reasoning effort IS pinned (`review` high).
-- **`pi`** + the **minimax** provider — for `research`, `docs`, `host`,
-  `support`, `sanitize` (`minimax/MiniMax-M3`, `minimax/MiniMax-M2.7`,
-  provider-qualified).
+  (`gpt-6.2-sol`) and reasoning effort (high) are both pinned in the agent
+  config.
+- **`pi`** signed in to the **openai-codex** (ChatGPT/Codex subscription)
+  provider — `pi auth login openai-codex --no-browser` — for `docs`, `host`,
+  `support`, `sanitize` (`openai-codex/gpt-6-luna` for host/sanitize, `openai-codex/gpt-6.2-sol` for
+  docs/support; provider-qualified).
 - **`tailscale`** on PATH + host on the tailnet — for `host` preview URLs.
 - A browser MCP (Playwright) for `qa` visual checks and `research` browsing.
 
@@ -167,18 +166,18 @@ reject it with `context_length_exceeded`.
 
 ```
 dev-swarm/
-  config.yaml                # brain (claude-sdk sonnet-5.5, medium) + full pipeline
+  config.yaml                # brain (claude-sdk sonnet-5.5, high) + full pipeline
   agents/
-    research/config.yaml     # pi minimax/MiniMax-M3 — online/local research
+    research/config.yaml     # claude-native claude-opus-5-5 (high) — online/local research
     plan/config.yaml         # claude-native opus-5.5 (xhigh) — PRD + questions
     implement/config.yaml    # claude-native claude-sonnet-5-5 (high) — normal implementer
-    expert/config.yaml       # claude-native claude-opus-5-5 (high) — expert implementer (hard tasks)
-    review/config.yaml       # codex gpt-5.6-sol (high) — cross-model review
+    expert/config.yaml       # claude-native claude-opus-5-5 (xhigh) — expert implementer (hard tasks)
+    review/config.yaml       # codex gpt-6.2-sol (high) — cross-model review
     qa/config.yaml           # claude-native opus-5.5 (high) — QA / visual
-    sanitize/config.yaml     # pi minimax/MiniMax-M3 — invisible-Unicode / integrity scan
-    docs/config.yaml         # pi minimax/MiniMax-M3 — README + LEARNING
-    host/config.yaml         # pi minimax/MiniMax-M2.7 — serve (unused port) + Tailscale URL
-    support/config.yaml      # pi minimax/MiniMax-M3 — on-demand debug/log-data/boilerplate
+    sanitize/config.yaml     # pi openai-codex/gpt-6-luna (medium) — invisible-Unicode / integrity scan
+    docs/config.yaml         # pi openai-codex/gpt-6.2-sol (medium) — README + LEARNING
+    host/config.yaml         # pi openai-codex/gpt-6-luna (medium) — serve (unused port) + Tailscale URL
+    support/config.yaml      # pi openai-codex/gpt-6.2-sol (high) — on-demand debug/log-data/boilerplate
   README.md
 ```
 
