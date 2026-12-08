@@ -3,8 +3,8 @@
 A multi-vendor coding **swarm**. A Claude (Sonnet 5.5) brain takes your prompt,
 enriches it, fans it out into tasks, and drives each through a bounded pipeline of
 nine specialists — Claude (direct SDK and claude-native), GPT-6.2 Sol
-(Codex CLI) and Codex Luna (GPT-6 Luna via pi) —
-plus a tenth, on-demand Codex Luna `support` worker for debugging,
+(Codex CLI and pi) and Codex Luna (GPT-6 Luna via pi) —
+plus a tenth, on-demand GPT-6.2 Sol `support` worker for debugging,
 troubleshooting, log/data analysis, and boilerplate. The brain writes no code
 and never merges; the human merges the PRs.
 
@@ -12,20 +12,20 @@ and never merges; the human merges the PRs.
 
 | Role | Worker | Harness | Model | Effort | Purpose |
 |---|---|---|---|---|---|
-| **brain** | dev-swarm | `claude-sdk` | `claude-sonnet-5-5` | medium | takes the goal, fans out, orchestrates |
+| **brain** | dev-swarm | `claude-sdk` | `claude-sonnet-5-5` | high | takes the goal, fans out, orchestrates |
 | **research** | researcher | `claude-native` | `claude-opus-5-5` | high | online / local research; native browser (`explore`) |
 | **plan** | planner | `claude-native` | `claude-opus-5-5` | xhigh | PRD + clarifying questions (`explore`) |
 | **implement** | implementer | `claude-native` | `claude-sonnet-5-5` | high | NORMAL tasks: review PRD, code + tests, open PR; native browser (`implement`) |
-| **expert** | expert implementer | `claude-native` | `claude-opus-5-5` | high | DIFFICULT tasks only: hard bugs / failed fixes; native browser (`implement`) |
+| **expert** | expert implementer | `claude-native` | `claude-opus-5-5` | xhigh | DIFFICULT tasks only: hard bugs / failed fixes; native browser (`implement`) |
 | **review** | code reviewer | `codex` | `gpt-6.2-sol` | high | cross-model diff review (`review`) |
 | **qa** | QA / visual-check | `claude-native` | `claude-opus-5-5` | high | run & see: browser/visual (`review`) |
-| **sanitize** | sanitizer / content-integrity | `pi` (openai-codex) | `openai-codex/gpt-6-luna` | — | scan diff for invisible/anomalous Unicode; flag possible disclosure signals to the human (`implement`) |
-| **docs** | document writer | `pi` (openai-codex) | `openai-codex/gpt-6-luna` | — | README + LEARNING (`implement`) |
-| **host** | host / preview | `pi` (openai-codex) | `openai-codex/gpt-6-luna` | — | serve latest on an unused port + Tailscale URL (`implement`) |
-| **support** | support (on-demand) | `pi` (openai-codex) | `openai-codex/gpt-6-luna` | — | debug/troubleshoot, log/data analysis, boilerplate (`explore`/`implement`) |
+| **sanitize** | sanitizer / content-integrity | `pi` (openai-codex) | `openai-codex/gpt-6-luna` | medium | scan diff for invisible/anomalous Unicode; flag possible disclosure signals to the human (`implement`) |
+| **docs** | document writer | `pi` (openai-codex) | `openai-codex/gpt-6.2-sol` | medium | README + LEARNING (`implement`) |
+| **host** | host / preview | `pi` (openai-codex) | `openai-codex/gpt-6-luna` | medium | serve latest on an unused port + Tailscale URL (`implement`) |
+| **support** | support (on-demand) | `pi` (openai-codex) | `openai-codex/gpt-6.2-sol` | high | debug/troubleshoot, log/data analysis, boilerplate (`explore`/`implement`) |
 
 **Permissions:** the swarm runs headless, no per-action approval prompts. The
-pi/Codex Luna workers (`docs`, `host`, `support`, `sanitize`) and the
+pi workers (`docs`, `host`, `support`, `sanitize`) and the
 `codex` reviewer uses **`bypassPermissions`**, which gives them
 uninterrupted headless autonomy directly. The `claude-native` workers (`research`, `plan`, `qa`,
 `implement`, `expert`) use **`auto`** instead — `bypassPermissions`
@@ -112,7 +112,7 @@ preview never shows stale code.
 worker's report needs deeper diagnostic digging, raw logs/data need making
 sense of before planning or fixing anything, or a task needs
 boilerplate/scaffolding generated before an implementer should spend tokens on
-it. It runs on **Codex Luna (GPT-6 Luna) via pi** — the same model line as `docs`/`host`,
+it. It runs on **GPT-6.2 Sol at high effort via pi** (root-causing needs judgment),
 kept free of the fixed pipeline — and returns root-cause findings, log/data
 analysis, or scaffold files (written directly into the worktree when asked).
 It never opens a PR; the brain routes its output back into the pipeline at
@@ -145,7 +145,7 @@ visual/UI checks work out of the box. `research`, `implement` and `expert`
 also run on **`claude-native`**, so they have the same native Playwright MCP
 access — TEXT/DOM snapshots or a real screenshot when they genuinely need to
 see something, though the systematic pixel/visual pass stays `qa`'s job.
-`review` (Codex CLI) and the pi/Codex Luna workers (`host`, `support`) are
+`review` (Codex CLI) and the pi workers (`host`, `support`) are
 **text/DOM only** if they browse (`browser_navigate` + `browser_snapshot`).
 
 ## Host requirements (the runner)
@@ -157,7 +157,8 @@ see something, though the systematic pixel/visual pass stays `qa`'s job.
   config.
 - **`pi`** signed in to the **openai-codex** (ChatGPT/Codex subscription)
   provider — `pi auth login openai-codex --no-browser` — for `docs`, `host`,
-  `support`, `sanitize` (`openai-codex/gpt-6-luna`, provider-qualified).
+  `support`, `sanitize` (`openai-codex/gpt-6-luna` for host/sanitize, `openai-codex/gpt-6.2-sol` for
+  docs/support; provider-qualified).
 - **`tailscale`** on PATH + host on the tailnet — for `host` preview URLs.
 - A browser MCP (Playwright) for `qa` visual checks and `research` browsing.
 
@@ -165,18 +166,18 @@ see something, though the systematic pixel/visual pass stays `qa`'s job.
 
 ```
 dev-swarm/
-  config.yaml                # brain (claude-sdk sonnet-5.5, medium) + full pipeline
+  config.yaml                # brain (claude-sdk sonnet-5.5, high) + full pipeline
   agents/
     research/config.yaml     # claude-native claude-opus-5-5 (high) — online/local research
     plan/config.yaml         # claude-native opus-5.5 (xhigh) — PRD + questions
     implement/config.yaml    # claude-native claude-sonnet-5-5 (high) — normal implementer
-    expert/config.yaml       # claude-native claude-opus-5-5 (high) — expert implementer (hard tasks)
+    expert/config.yaml       # claude-native claude-opus-5-5 (xhigh) — expert implementer (hard tasks)
     review/config.yaml       # codex gpt-6.2-sol (high) — cross-model review
     qa/config.yaml           # claude-native opus-5.5 (high) — QA / visual
-    sanitize/config.yaml     # pi openai-codex/gpt-6-luna — invisible-Unicode / integrity scan
-    docs/config.yaml         # pi openai-codex/gpt-6-luna — README + LEARNING
-    host/config.yaml         # pi openai-codex/gpt-6-luna — serve (unused port) + Tailscale URL
-    support/config.yaml      # pi openai-codex/gpt-6-luna — on-demand debug/log-data/boilerplate
+    sanitize/config.yaml     # pi openai-codex/gpt-6-luna (medium) — invisible-Unicode / integrity scan
+    docs/config.yaml         # pi openai-codex/gpt-6.2-sol (medium) — README + LEARNING
+    host/config.yaml         # pi openai-codex/gpt-6-luna (medium) — serve (unused port) + Tailscale URL
+    support/config.yaml      # pi openai-codex/gpt-6.2-sol (high) — on-demand debug/log-data/boilerplate
   README.md
 ```
 

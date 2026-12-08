@@ -12,10 +12,10 @@ an `agents/` folder for any sub-agents) that Omnigent can discover and launch.
   it, then fans it out through a **bounded pipeline** of specialists: a Claude
   Opus **researcher**, a Claude Opus **planner** (writes the PRD), Claude Sonnet
   and Opus **implementers**, a Codex (GPT-6.2 Sol) cross-vendor **reviewer**, a
-  Claude Opus **QA/visual** worker, and Codex Luna (GPT-6 Luna via pi)
-  **sanitizer**, **document writer** (README + LEARNING), **host** (serves the
-  latest code behind a **Tailscale preview URL**) and on-demand **support**
-  workers. Bounded loops (review 3 strikes → stop + alert; QA more than 3 →
+  Claude Opus **QA/visual** worker, Codex Luna (GPT-6 Luna via pi) **sanitizer**
+  and **host** (serves the latest code behind a **Tailscale preview URL**), and
+  GPT-6.2 Sol (via pi) **document writer** (README + LEARNING) and on-demand
+  **support** workers. Bounded loops (review 3 strikes → stop + alert; QA more than 3 →
   replan, consulting `LEARNING.md`), and **no kiro dependency**. See its
   [README](./dev-swarm/README.md).
 - **[`polly-kiro/`](./polly-kiro/)** — a kiro-powered **dynamic-delegation**
