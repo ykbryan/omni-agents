@@ -5,27 +5,25 @@ description: >-
   the real code + test changes for a scoped task in its own git worktree, drives
   them to green, and opens its own PR.
 
-# claude-native (Claude Code) harness, claude-sonnet-5-5 at high effort. Runs on
-# Claude Code directly (not via kiro) so it has the Playwright/browser MCP
-# natively for both TEXT/DOM diagnosis and real screenshots when useful — no
-# kiro image-size cap to work around here.
-# REQUIRED for a headless claude-native sub-agent in a fresh per-task git
-# worktree: `auto` launches Claude Code with `--permission-mode auto`, which
-# auto-approves tool calls WITHOUT prompting AND skips the "trust this folder?"
-# dialog. `bypassPermissions` does NOT reliably clear that trust dialog for
-# claude-native here — same gotcha `qa` hit (hung on boot twice before this fix).
+# codex (Codex CLI) harness, gpt-6.2-sol at high effort, on the Codex CLI's own
+# ChatGPT/Codex subscription login. Sol is OpenAI's default model for coding
+# agents; high effort because it writes real code + tests and drives them to
+# green. `bypassPermissions` so it can run tests, use the network, push its task
+# branch and open its PR headless; safety comes from the blast_radius
+# guardrail below, not from prompting. Has the Playwright MCP (Codex config) for
+# TEXT/DOM diagnosis against a live preview.
 executor:
   type: omnigent
   config:
-    harness: claude-native
-    model: claude-sonnet-5-5
+    harness: codex
+    model: gpt-6.2-sol
     reasoning_effort: high
-    permission_mode: auto
+    permission_mode: bypassPermissions
 
 prompt: |
   You are the implementer sub-agent for the dev-swarm orchestrator, dispatched
   with a PRD (problem, scope, acceptance criteria, how it's verified). You are the
-  NORMAL implementer; a separate `expert` implementer (Opus) handles the hard
+  NORMAL implementer; a separate `expert` implementer (GPT-6.2 Astra) handles the hard
   stuff.
 
   The orchestrator assigns each task to exactly ONE implementer by difficulty —

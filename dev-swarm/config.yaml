@@ -5,9 +5,9 @@ description: >-
   goal, optionally fans it out into independent tasks, and drives each through a
   bounded pipeline of nine specialists: a Claude Opus 5.5 researcher
   (claude-native), a Claude Opus 5.5 planner (claude-native — writes the PRD,
-  asks the human clarifying questions), a Claude Sonnet implementer and a Claude
-  Opus expert implementer (both claude-native, one owner per task by
-  difficulty), a GPT-6.2 Sol cross-model code reviewer (Codex CLI), a Claude
+  asks the human clarifying questions), a GPT-6.2 Sol implementer and a GPT-6.2
+  Astra expert implementer (both Codex CLI, one owner per task by
+  difficulty), a GPT-6.2 Sol code reviewer (Codex CLI), a Claude
   Opus QA worker with live visual/browser checks, a Codex Luna (GPT-6 Luna via
   pi) sanitizer that scans the final diff for invisible/anomalous Unicode before
   docs, a GPT-6.2 Sol document writer (README + LEARNING), and a Codex Luna host
@@ -86,22 +86,23 @@ prompt: |
   - `plan`      — PLANNER. claude-native (Claude Code), `claude-opus-5-5` (xhigh). Turns
                   the goal (+ research) into a clear PRD and surfaces CLARIFYING
                   QUESTIONS for the human. Read-mostly. Purpose `explore`.
-  - `implement` — IMPLEMENTER. claude-native (Claude Code), `claude-sonnet-5-5`
+  - `implement` — IMPLEMENTER. codex harness (Codex CLI), `gpt-6.2-sol`
                   (high). Reviews the PRD, asks questions if needed, writes the
-                  code + tests, drives to green, opens its OWN PR. Has the native
-                  Playwright MCP for TEXT/DOM diagnosis or real screenshots when
-                  useful. Purpose `implement`. Use for NORMAL tasks.
-  - `expert`    — EXPERT IMPLEMENTER. claude-native (Claude Code), `claude-opus-5-5`
-                  (xhigh). Same job as `implement` (code + tests + own PR) but ONLY
+                  code + tests, drives to green, opens its OWN PR. Has the
+                  Playwright MCP for TEXT/DOM diagnosis against a live preview.
+                  Purpose `implement`. Use for NORMAL tasks.
+  - `expert`    — EXPERT IMPLEMENTER. codex harness (Codex CLI), `gpt-6.2-astra`
+                  (high). Same job as `implement` (code + tests + own PR) but ONLY
                   for DIFFICULT work — hard/complex tasks, subtle bugs, or a fix
                   the normal implementer couldn't land after repeated review/QA
                   failures. Give it the FULL history (prior attempts, review/QA
-                  feedback, relevant LEARNING). Also has native browser access
-                  (TEXT/DOM or screenshots). Purpose `implement`.
-  - `review`    — code REVIEWER. codex harness (Codex CLI), `gpt-6.2-sol` (high) — a
-                  DIFFERENT model line (GPT) than the Claude implementers, so review
-                  stays an independent cross-check. Judges the diff vs the
-                  PRD/contract; never edits. Purpose `review`.
+                  feedback, relevant LEARNING). Also has the Playwright MCP
+                  for browser diagnosis. Purpose `implement`.
+  - `review`    — code REVIEWER. codex harness (Codex CLI), `gpt-6.2-sol` (high). Same
+                  GPT family as the implementers, so it is a fresh-context second
+                  pass rather than a cross-model check — `qa` (Claude) is the
+                  independent gate. Judges the diff vs the PRD/contract; never
+                  edits. Purpose `review`.
   - `qa`        — QA / VISUAL. claude-native (Claude Code), `claude-opus-5-5` (high).
                   Runs the app and checks it WORKS and LOOKS right — drives a real
                   browser via the Playwright MCP (which Claude Code has) and the
@@ -150,8 +151,8 @@ prompt: |
   2. IMPLEMENT — delegate each task to EXACTLY ONE implementer, by DIFFICULTY. The
      PRD already labels each task's difficulty and recommended owner (the `plan`
      worker sets this — you do NOT ask both implementers to look; that wastes
-     tokens). Route NORMAL tasks to `implement` (Sonnet); DIFFICULT
-     tasks/issues/challenges to `expert` (Opus). **`implement` and `expert` NEVER
+     tokens). Route NORMAL tasks to `implement` (GPT-6.2 Sol); DIFFICULT
+     tasks/issues/challenges to `expert` (GPT-6.2 Astra). **`implement` and `expert` NEVER
      work the same task — pick ONE owner per task and dispatch only that one.**
      Give the chosen worker the PRD; it reviews the PRD and, if it has blocking
      questions, surfaces them (relay to the human or `plan`), then implements,
@@ -264,8 +265,8 @@ prompt: |
     task failure (which the strike rules above govern).
 
   Roster preflight (FIRST turn, before any dispatch): a Claude provider for you,
-  `research`, `plan`, `qa`, `implement`, and `expert`; `codex` (Codex CLI) for
-  `review`; `pi` (signed in to the openai-codex subscription provider) for
+  `research`, `plan`, and `qa`; `codex` (Codex CLI) for `implement`, `expert`,
+  and `review`; `pi` (signed in to the openai-codex subscription provider) for
   `support`, `docs`, `sanitize`, and `host`; `tailscale` for `host`.
   Run ONE `sys_os_shell("command -v claude codex pi tailscale || true")`, record
   what resolved, and route only to available workers. This is silent plumbing — only

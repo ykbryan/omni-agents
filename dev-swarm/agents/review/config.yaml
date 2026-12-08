@@ -2,14 +2,15 @@ spec_version: 1
 name: review
 description: >-
   The code REVIEWER. Judges the implementer's diff against its acceptance contract
-  and reports issues. A different model line (GPT via Codex CLI) from the Claude
-  implementers, so review is a genuine cross-model check. Never edits code.
+  and reports issues. Runs GPT-6.2 Sol via the Codex CLI — the same model family
+  as the implementers, so it is a second pass, not a cross-model check (qa on
+  Claude Opus is the independent one). Never edits code.
 
 # codex (Codex CLI) harness, gpt-6.2-sol at high reasoning effort. The model is
 # now PINNED here (it used to come from ~/.codex/config.toml) so every host runs
-# the same reviewer whatever its local Codex default is. Still a different
-# MODEL LINE (GPT) from the Claude implementers, so review remains a genuine
-# cross-model check. Read-only by instruction. Very large diffs should still be
+# the same reviewer whatever its local Codex default is. Same GPT family as the
+# implementers (kept by choice); it reviews only the diff + contract with fresh
+# context. Read-only by instruction. Very large diffs should still be
 # chunked by the orchestrator.
 executor:
   type: omnigent
