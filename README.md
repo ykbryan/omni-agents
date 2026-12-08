@@ -10,7 +10,7 @@ an `agents/` folder for any sub-agents) that Omnigent can discover and launch.
 - **[`dev-swarm/`](./dev-swarm/)** — a multi-vendor coding **swarm**. A Claude
   (Sonnet 5.5) brain takes your prompt, asks clarifying questions and **enriches**
   it, then fans it out through a **bounded pipeline** of specialists: a Claude
-  Opus **researcher**, a Claude Opus **planner** (writes the PRD), GPT-6.2 Sol
+  Opus **researcher**, a GPT-6.2 Astra **planner** (writes the PRD), GPT-6.2 Sol
   and Astra **implementers** and a GPT-6.2 Sol **reviewer** (all Codex CLI), a
   Claude Opus **QA/visual** worker, Codex Luna (GPT-6 Luna via pi) **sanitizer**
   and **host** (serves the latest code behind a **Tailscale preview URL**), and

@@ -14,7 +14,7 @@ and never merges; the human merges the PRs.
 |---|---|---|---|---|---|
 | **brain** | dev-swarm | `claude-sdk` | `claude-sonnet-5-5` | high | takes the goal, fans out, orchestrates |
 | **research** | researcher | `claude-native` | `claude-opus-5-5` | high | online / local research; native browser (`explore`) |
-| **plan** | planner | `claude-native` | `claude-opus-5-5` | xhigh | PRD + clarifying questions (`explore`) |
+| **plan** | planner | `codex` | `gpt-6.2-astra` | high | PRD + clarifying questions (`explore`) |
 | **implement** | implementer | `codex` | `gpt-6.2-sol` | high | NORMAL tasks: review PRD, code + tests, open PR; Playwright browser (`implement`) |
 | **expert** | expert implementer | `codex` | `gpt-6.2-astra` | high | DIFFICULT tasks only: hard bugs / failed fixes; Playwright browser (`implement`) |
 | **review** | code reviewer | `codex` | `gpt-6.2-sol` | high | fresh-context diff review (`review`) |
@@ -26,8 +26,8 @@ and never merges; the human merges the PRs.
 
 **Permissions:** the swarm runs headless, no per-action approval prompts. The
 pi workers (`docs`, `host`, `support`, `sanitize`) and the
-`codex` workers (`implement`, `expert`, `review`) use **`bypassPermissions`**, which gives them
-uninterrupted headless autonomy directly. The `claude-native` workers (`research`, `plan`,
+`codex` workers (`plan`, `implement`, `expert`, `review`) use **`bypassPermissions`**, which gives them
+uninterrupted headless autonomy directly. The `claude-native` workers (`research`,
 `qa`) use **`auto`** instead — `bypassPermissions`
 (`--dangerously-skip-permissions`) does
 not reliably clear Claude Code's per-worktree "trust this folder?" dialog for a
@@ -127,8 +127,8 @@ Codex CLI** too — the same model family, kept by choice. Review is therefore a
 fresh-context second pass (it gets only the diff + PRD, never the worktree, and
 never edits), not a cross-model check. The independent, different-vendor gate is
 **qa on Claude Opus 5.5**, which runs the app and checks it works and looks
-right. Research and planning also run on **Claude Opus 5.5**. Only the
-implementer opens a PR.
+right. Research also runs on **Claude Opus 5.5**; planning runs on **GPT-6.2
+Astra via the Codex CLI**. Only the implementer opens a PR.
 
 ## LEARNING.md — cross-session memory
 
@@ -153,9 +153,10 @@ pixel/visual pass to `qa`.
 ## Host requirements (the runner)
 
 - A **Claude provider** (`omnigent setup`) and Claude Code signed in — for the
-  brain, `research`, `plan`, `qa`.
-- **`codex`** (Codex CLI, authenticated) — for `implement` (`gpt-6.2-sol`),
-  `expert` (`gpt-6.2-astra`) and `review` (`gpt-6.2-sol`). Models and
+  brain, `research`, `qa`.
+- **`codex`** (Codex CLI, authenticated) — for `plan` (`gpt-6.2-astra`),
+  `implement` (`gpt-6.2-sol`), `expert` (`gpt-6.2-astra`) and `review`
+  (`gpt-6.2-sol`). Models and
   reasoning effort are pinned in each agent config.
 - **`pi`** signed in to the **openai-codex** (ChatGPT/Codex subscription)
   provider — `pi auth login openai-codex --no-browser` — for `docs`, `host`,
@@ -171,7 +172,7 @@ dev-swarm/
   config.yaml                # brain (claude-sdk sonnet-5.5, high) + full pipeline
   agents/
     research/config.yaml     # claude-native claude-opus-5-5 (high) — online/local research
-    plan/config.yaml         # claude-native opus-5.5 (xhigh) — PRD + questions
+    plan/config.yaml         # codex gpt-6.2-astra (high) — PRD + questions
     implement/config.yaml    # codex gpt-6.2-sol (high) — normal implementer
     expert/config.yaml       # codex gpt-6.2-astra (high) — expert implementer (hard tasks)
     review/config.yaml       # codex gpt-6.2-sol (high) — fresh-context review
