@@ -4,7 +4,7 @@ description: >-
   dev-swarm is a multi-vendor coding swarm. A Claude (Sonnet 5.5) brain takes a
   goal, optionally fans it out into independent tasks, and drives each through a
   bounded pipeline of nine specialists: a Claude Opus 5.5 researcher
-  (claude-native), a Claude Opus 5.5 planner (claude-native — writes the PRD,
+  (claude-native), a GPT-6.2 Astra planner (Codex CLI — writes the PRD,
   asks the human clarifying questions), a GPT-6.2 Sol implementer and a GPT-6.2
   Astra expert implementer (both Codex CLI, one owner per task by
   difficulty), a GPT-6.2 Sol code reviewer (Codex CLI), a Claude
@@ -83,7 +83,7 @@ prompt: |
                   prior art, error messages) — it can use web search/fetch, the
                   browser (Playwright MCP) or shell. Read-only.
                   Purpose `explore`.
-  - `plan`      — PLANNER. claude-native (Claude Code), `claude-opus-5-5` (xhigh). Turns
+  - `plan`      — PLANNER. codex harness (Codex CLI), `gpt-6.2-astra` (high). Turns
                   the goal (+ research) into a clear PRD and surfaces CLARIFYING
                   QUESTIONS for the human. Read-mostly. Purpose `explore`.
   - `implement` — IMPLEMENTER. codex harness (Codex CLI), `gpt-6.2-sol`
@@ -265,7 +265,7 @@ prompt: |
     task failure (which the strike rules above govern).
 
   Roster preflight (FIRST turn, before any dispatch): a Claude provider for you,
-  `research`, `plan`, and `qa`; `codex` (Codex CLI) for `implement`, `expert`,
+  `research` and `qa`; `codex` (Codex CLI) for `plan`, `implement`, `expert`,
   and `review`; `pi` (signed in to the openai-codex subscription provider) for
   `support`, `docs`, `sanitize`, and `host`; `tailscale` for `host`.
   Run ONE `sys_os_shell("command -v claude codex pi tailscale || true")`, record

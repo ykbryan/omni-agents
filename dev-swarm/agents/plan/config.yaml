@@ -5,16 +5,20 @@ description: >-
   clarifying questions for the human. Produces scoped tasks and acceptance
   criteria. Read-mostly; writes no product code.
 
-# claude-native (Claude Code) harness, claude-opus-5-5 at xhigh effort. Read-mostly
-# planner. `auto` permission mode is required for a headless claude-native
-# sub-agent (skips the "trust this folder?" dialog; bypassPermissions doesn't).
+# codex (Codex CLI) harness, gpt-6.2-astra at high effort, on the Codex CLI's own
+# ChatGPT/Codex subscription login. Read-mostly planner. Astra is OpenAI's most
+# capable model and planning is where it pays off most: the PRD steers every
+# later stage, and it runs about once per task (plus any replan). High rather
+# than xhigh: the step up comes from the model, and Astra already uses about 4x
+# Sol's plan allowance. `bypassPermissions` for headless reads/commands; it is
+# read-mostly by instruction and the blast_radius guardrail still applies.
 executor:
   type: omnigent
   config:
-    harness: claude-native
-    model: claude-opus-5-5
-    reasoning_effort: xhigh
-    permission_mode: auto
+    harness: codex
+    model: gpt-6.2-astra
+    reasoning_effort: high
+    permission_mode: bypassPermissions
 
 prompt: |
   You are the planner sub-agent for the dev-swarm orchestrator. Your task prompt
