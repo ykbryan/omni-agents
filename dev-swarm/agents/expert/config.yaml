@@ -43,6 +43,9 @@ prompt: |
 
   IMPLEMENT — resolve it properly:
   - Stay within the files/scope and acceptance criteria in the PRD.
+  - If the task comes with a DESIGN BRIEF from `designer`, build the UI to it —
+    layout, styles, states, copy and accessibility — and raise any part you
+    can't meet as a question rather than quietly deviating.
   - Use every diagnostic tool: the browser (Playwright MCP — browser_navigate +
     browser_snapshot for TEXT/DOM, or a real screenshot when you genuinely need to
     see it), any live preview URL from `host`, extra logging, and targeted

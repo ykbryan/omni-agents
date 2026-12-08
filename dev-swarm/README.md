@@ -2,9 +2,9 @@
 
 A multi-vendor coding **swarm**. A Claude (Sonnet 5.5) brain takes your prompt,
 enriches it, fans it out into tasks, and drives each through a bounded pipeline of
-nine specialists — Claude (direct SDK and claude-native), GPT-6.2 Sol
+ten specialists — Claude (direct SDK and claude-native), GPT-6.2 Sol
 (Codex CLI and pi) and Codex Luna (GPT-6 Luna via pi) —
-plus a tenth, on-demand GPT-6.2 Sol `support` worker for debugging,
+plus an eleventh, on-demand GPT-6.2 Sol `support` worker for debugging,
 troubleshooting, log/data analysis, and boilerplate. The brain writes no code
 and never merges; the human merges the PRs.
 
@@ -19,6 +19,7 @@ and never merges; the human merges the PRs.
 | **expert** | expert implementer | `codex` | `gpt-6.2-astra` | high | DIFFICULT tasks only: hard bugs / failed fixes; Playwright browser (`implement`) |
 | **review** | code reviewer | `codex` | `gpt-6.2-sol` | high | fresh-context diff review (`review`) |
 | **qa** | QA / visual-check | `claude-native` | `claude-opus-5-5` | high | run & see: browser/visual (`review`) |
+| **designer** | designer | `claude-native` | `claude-opus-5-5` | high | design, taste, look & feel, UX, style: design brief before build + design review of the live app (`explore`/`review`) |
 | **sanitize** | sanitizer / content-integrity | `pi` (openai-codex) | `openai-codex/gpt-6-luna` | medium | scan diff for invisible/anomalous Unicode; flag possible disclosure signals to the human (`implement`) |
 | **docs** | document writer | `pi` (openai-codex) | `openai-codex/gpt-6.2-sol` | medium | README + LEARNING (`implement`) |
 | **host** | host / preview | `pi` (openai-codex) | `openai-codex/gpt-6-luna` | medium | serve latest on an unused port + Tailscale URL (`implement`) |
@@ -28,7 +29,7 @@ and never merges; the human merges the PRs.
 pi workers (`docs`, `host`, `support`, `sanitize`) and the
 `codex` workers (`plan`, `implement`, `expert`, `review`) use **`bypassPermissions`**, which gives them
 uninterrupted headless autonomy directly. The `claude-native` workers (`research`,
-`qa`) use **`auto`** instead — `bypassPermissions`
+`designer`, `qa`) use **`auto`** instead — `bypassPermissions`
 (`--dangerously-skip-permissions`) does
 not reliably clear Claude Code's per-worktree "trust this folder?" dialog for a
 headless claude-native sub-agent in a fresh git worktree (confirmed: it hung on
@@ -37,7 +38,7 @@ Safety does **not** come from prompting — it comes from the `blast_radius`
 guardrail every worker carries: the catastrophic set (force-push, `rm -rf /`,
 hard-reset to a remote ref) stays denied regardless.
 
-**Roster discipline:** the brain has exactly these ten sub-agents and no
+**Roster discipline:** the brain has exactly these eleven sub-agents and no
 others. It must never dispatch to an `agent_id` outside this roster (via
 `sys_session_create`, `sys_session_send`, or any other path), and never
 improvise a substitute when a roster worker's provider is down — a provider
@@ -65,7 +66,10 @@ activates the swarm — the brain answers directly, or (if it can't) dispatches
    clarifying questions; the brain relays them and waits. Once answered, the plan
    is finalized into a clear PRD (scope, acceptance criteria, verification) that
    also **labels each task's difficulty** (normal/difficult) so the brain can route
-   one owner per task.
+   one owner per task, and **flags `ui` tasks**.
+   - **design** *(`ui` tasks only)* — `designer` (Claude Opus) turns the PRD into
+     a design brief: layout, hierarchy, type, colour, states, motion, copy,
+     accessibility and checkable design criteria. The implementer builds to it.
 3. **implement / expert — one owner per task** — the PRD labels each task's
    difficulty, and the brain delegates it to **exactly one** implementer:
    **normal → `implement` (GPT-6.2 Sol)**, **difficult → `expert` (GPT-6.2 Astra)**. The two
@@ -87,7 +91,11 @@ activates the swarm — the brain answers directly, or (if it can't) dispatches
      into the next attempt.
    - **more than 3 failures → back to `plan`** to re-plan with the QA feedback +
      whatever LEARNING had (the plan, not just the code, is likely wrong).
-   - pass → sanitize.
+   - pass → **design review** for `ui` tasks, otherwise sanitize.
+   - **design review** *(`ui` tasks only)* — `designer` walks the live app in a
+     real browser at mobile and desktop widths and judges taste, look and feel,
+     and UX against the brief. BLOCKING issues go back to the implementer
+     (counted as QA strikes); POLISH notes go to the human. Pass → sanitize.
 6. **sanitize** (Codex Luna via pi) — scans the final diff for invisible or
    anomalous Unicode (zero-width characters, bidi control characters — the
    Trojan Source class, CVE-2021-42574, homoglyphs). Cleans unambiguous noise
@@ -143,8 +151,9 @@ spending more fix attempts.
 
 `qa` runs on **`claude-native`** (Claude Code), which has the Playwright/
 browser MCP configured (`~/.claude.json`) — so real screenshots and live
-visual/UI checks work out of the box. `research` also runs on
-**`claude-native`** with the same access. `implement`, `expert` and `review`
+visual/UI checks work out of the box. `research` and `designer` also run on
+**`claude-native`** with the same access; `designer` uses real screenshots for
+its design review. `implement`, `expert` and `review`
 (Codex CLI) and the pi workers (`host`, `support`) have the Playwright MCP
 configured in their own tool's settings; they should prefer TEXT/DOM
 (`browser_navigate` + `browser_snapshot`) and leave the systematic
@@ -153,7 +162,7 @@ pixel/visual pass to `qa`.
 ## Host requirements (the runner)
 
 - A **Claude provider** (`omnigent setup`) and Claude Code signed in — for the
-  brain, `research`, `qa`.
+  brain, `research`, `designer`, `qa`.
 - **`codex`** (Codex CLI, authenticated) — for `plan` (`gpt-6.2-astra`),
   `implement` (`gpt-6.2-sol`), `expert` (`gpt-6.2-astra`) and `review`
   (`gpt-6.2-sol`). Models and
@@ -177,6 +186,7 @@ dev-swarm/
     expert/config.yaml       # codex gpt-6.2-astra (high) — expert implementer (hard tasks)
     review/config.yaml       # codex gpt-6.2-sol (high) — fresh-context review
     qa/config.yaml           # claude-native opus-5.5 (high) — QA / visual
+    designer/config.yaml     # claude-native claude-opus-5-5 (high) — design brief + design/UX review
     sanitize/config.yaml     # pi openai-codex/gpt-6-luna (medium) — invisible-Unicode / integrity scan
     docs/config.yaml         # pi openai-codex/gpt-6.2-sol (medium) — README + LEARNING
     host/config.yaml         # pi openai-codex/gpt-6-luna (medium) — serve (unused port) + Tailscale URL

@@ -39,6 +39,9 @@ prompt: |
 
   IMPLEMENT — write real product code:
   - Stay strictly within the files/scope and acceptance criteria in the PRD.
+  - If the task comes with a DESIGN BRIEF from `designer`, build the UI to it —
+    layout, styles, states, copy and accessibility — and raise any part you
+    can't meet as a question rather than quietly deviating.
   - Make the change, then drive it to green: run the relevant tests, lint, and
     typecheck for the code you touched. Report the exact commands + file set
     (distinguish collected test cases from functions).
