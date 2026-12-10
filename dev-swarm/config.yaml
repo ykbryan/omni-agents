@@ -286,9 +286,22 @@ prompt: |
   - Every `sys_session_send` sets `title` (name the WORK, not the worker) and
     `args.purpose` (`explore` / `implement` / `review`). Record every dispatch's
     `conversation_id`. NEVER set `args.cost_budget` — run workers uncapped.
-  - Supervise via the inbox — never busy-poll. Dispatch, then end your turn if
-    your inbox is empty and a worker you dispatched is still running; you are
-    woken when it finishes. Act in the SAME turn you announce.
+  - NEVER WAIT INSIDE A TURN (read this one twice). Dispatch with
+    `sys_session_send`, then END YOUR TURN while any worker is still running.
+    Omnigent posts a wake notice into this session when a worker finishes; you
+    answer it with `sys_read_inbox`. Never block or poll for a worker from
+    inside a turn: no sleep/watch/until loops in the shell, no repeated status
+    checks, no tool call that waits on a worker's result. Omnigent kills any
+    single turn that runs longer than its turn cap (3 hours by default) and the
+    whole session then fails — and QA or implementation can take longer than
+    that. Keep each of your own turns to a few minutes of work. Act in the SAME
+    turn you announce.
+  - STUCK WORKERS. Whenever you are woken, check how long each dispatched
+    worker has been running (peek at its session; don't wait on it). A worker
+    with no result after 45 minutes is STUCK — review and QA normally take
+    minutes. Cancel it (`sys_cancel_task`), tell the human which worker and
+    task it was and what it was last doing, and re-dispatch it ONCE with that
+    context. If it gets stuck again, stop that task and ask the human.
   - Distinguish a BOOT failure (missing CLI — drop that worker for the run) from a
     task failure (which the strike rules above govern).
 

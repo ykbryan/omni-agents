@@ -51,6 +51,15 @@ the brain itself got stuck before it could relay a follow-up correction
 narrowing that session's role, and the unsupervised session kept going and
 self-merged a PR with no review/QA gate.)
 
+**No waiting inside a turn:** the brain dispatches workers and then ends its
+turn; Omnigent wakes it with a notice when a worker finishes. It never blocks
+or polls for a worker from inside a turn, because Omnigent kills any single
+turn that runs past its turn cap (3 hours by default) and the session then
+fails. (Learned the hard way: two runs died when the brain waited in-turn on a
+QA worker that had stalled.) A worker with no result after 45 minutes is
+treated as stuck: the brain cancels it, tells the human, and re-dispatches it
+once.
+
 ## Task vs question (the brain decides first)
 
 The brain classifies your prompt before doing anything. A **question** never
