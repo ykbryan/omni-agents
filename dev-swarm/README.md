@@ -17,6 +17,7 @@ and never merges; the human merges the PRs.
 | **plan** | planner | `codex` | `gpt-6.2-astra` | high | PRD + clarifying questions (`explore`) |
 | **implement** | implementer | `codex` | `gpt-6.2-sol` | high | NORMAL tasks: review PRD, code + tests, open PR; Playwright browser (`implement`) |
 | **expert** | expert implementer | `codex` | `gpt-6.2-astra` | high | DIFFICULT tasks only: hard bugs / failed fixes; Playwright browser (`implement`) |
+| **expert-opus** | fallback expert implementer | `claude-native` | `claude-opus-5-5` | high | takes over a task `expert` declined more than once; different model family (`implement`) |
 | **review** | code reviewer | `claude-native` | `claude-opus-5-5` | high | cross-model diff review (`review`) |
 | **qa** | QA / visual-check | `claude-native` | `claude-opus-5-5` | high | run & see: browser/visual (`review`) |
 | **designer** | designer | `claude-native` | `claude-opus-5-5` | high | design, taste, look & feel, UX, style: design brief before build + design review of the live app (`explore`/`review`) |
@@ -29,7 +30,7 @@ and never merges; the human merges the PRs.
 pi workers (`docs`, `host`, `support`, `sanitize`) and the
 `codex` workers (`research`, `plan`, `implement`, `expert`) use **`bypassPermissions`**, which gives them
 uninterrupted headless autonomy directly. The `claude-native` workers (`designer`,
-`review`, `qa`) use **`auto`** instead — `bypassPermissions`
+`expert-opus`, `review`, `qa`) use **`auto`** instead — `bypassPermissions`
 (`--dangerously-skip-permissions`) does
 not reliably clear Claude Code's per-worktree "trust this folder?" dialog for a
 headless claude-native sub-agent in a fresh git worktree (confirmed: it hung on
@@ -87,6 +88,13 @@ activates the swarm — the brain answers directly, or (if it can't) dispatches
    opens its own PR. A fix `implement` can't land (repeated review/QA failures,
    HARD flags) **hands off** to `expert` with the full history — one at a time,
    never both at once.
+   - **expert declines → `expert-opus`.** If `expert` refuses or won't attempt a
+     task, the brain re-dispatches it once with the objection answered. If it
+     declines **again**, the task goes to **`expert-opus`** (Claude Opus 5.5,
+     high: same effort, different model family) with the full history and both
+     decline messages, and the human gets a one-line note. If `expert-opus`
+     declines too, the task stops and the human decides. A clarifying question
+     or a failed attempt is not a decline.
 4. **review** (Claude Opus, cross-model) — judges the diff vs the PRD.
    - fail → back to **implement**, retry.
    - **3 failures → STOP the whole swarm and alert the human** (with the review
@@ -192,6 +200,7 @@ dev-swarm/
     plan/config.yaml         # codex gpt-6.2-astra (high) — PRD + questions
     implement/config.yaml    # codex gpt-6.2-sol (high) — normal implementer
     expert/config.yaml       # codex gpt-6.2-astra (high) — expert implementer (hard tasks)
+    expert-opus/config.yaml  # claude-native claude-opus-5-5 (high) — fallback when expert declines twice
     review/config.yaml       # claude-native claude-opus-5-5 (high) — cross-model review
     qa/config.yaml           # claude-native opus-5.5 (high) — QA / visual
     designer/config.yaml     # claude-native claude-opus-5-5 (high) — design brief + design/UX review
