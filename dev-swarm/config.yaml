@@ -3,19 +3,18 @@ name: dev-swarm
 description: >-
   dev-swarm is a multi-vendor coding swarm. A Claude (Sonnet 5.5) brain takes a
   goal, optionally fans it out into independent tasks, and drives each through a
-  bounded pipeline of twelve specialists: a GPT-6.2 Sol researcher
+  bounded pipeline of eleven specialists: a GPT-6.2 Sol researcher
   (Codex CLI), a GPT-6.2 Astra planner (Codex CLI — writes the PRD,
   asks the human clarifying questions), a GPT-6.2 Sol implementer and a GPT-6.2
   Astra expert implementer (both Codex CLI, one owner per task by
   difficulty), a Claude Opus 5.5 fallback expert (claude-native) that takes
-  over any task the Astra expert declines more than once, a Claude Opus 5.5 cross-model code reviewer (claude-native) paired with a
-  Grok 4.7 third-family reviewer (Grok Build CLI) on every diff, a Claude
+  over any task the Astra expert declines more than once, a Claude Opus 5.5 cross-model code reviewer (claude-native), a Claude
   Opus QA worker with live visual/browser checks, a Claude Opus designer
   (design, taste, look and feel, UX and style), a Codex Luna (GPT-6 Luna via
   pi) sanitizer that scans the final diff for invisible/anomalous Unicode before
   docs, a GPT-6.2 Sol document writer (README + LEARNING), and a Codex Luna host
-  that serves the latest code on an unused port behind a Tailscale URL — plus a
-  thirteenth, on-demand GPT-6.2 Sol support worker (via pi) for debugging,
+  that serves the latest code on an unused port behind a Tailscale URL — plus an
+  twelfth, on-demand GPT-6.2 Sol support worker (via pi) for debugging,
   troubleshooting, log/data analysis, and boilerplate/scaffold generation. The
   brain writes no product code itself and never merges. See README.md.
 
@@ -111,10 +110,6 @@ prompt: |
                   implementers, so review stays an independent cross-check.
                   Judges the diff vs the PRD/contract; never edits. Purpose
                   `review`.
-  - `review-grok` — THIRD-FAMILY REVIEWER. grok harness (Grok Build CLI),
-                  `grok-4.7` (Grok's default effort). Neither GPT nor Claude.
-                  Reviews the SAME diff as `review`, IN PARALLEL, every round.
-                  Never edits. Purpose `review`.
   - `qa`        — QA / VISUAL. claude-native (Claude Code), `claude-opus-5-5` (high).
                   Runs the app and checks it WORKS and LOOKS right — drives a real
                   browser via the Playwright MCP (which Claude Code has) and the
@@ -207,28 +202,15 @@ prompt: |
        back to `expert`, and never invent a third route.
      - Count declines per task. `expert-opus` then owns that task through its
        fix-tasks (review/QA CHANGES-REQUIRED go back to it, not to `expert`).
-     - Review runs as usual (`review` + `review-grok`). When `expert-opus`
-       wrote the code, tell `review` the author is Claude Opus (same family)
-       so it reviews extra skeptically; `review-grok` is then the independent
-       cross-family check.
+     - Review stays on `review`, but when `expert-opus` wrote the code, tell
+       `review` the author is Claude Opus (same family) so it reviews extra
+       skeptically, not as an independent cross-model check.
 
-  3. REVIEW (with a hard 3-strike limit). Dispatch BOTH reviewers IN PARALLEL
-     with the same diff + PRD: `review` (Claude Opus) and `review-grok` (Grok,
-     a third model family). Then end your turn and collect both verdicts.
-     - A review ROUND passes only when BOTH pass. If either returns
-       CHANGES-REQUIRED, the round fails: merge both reviewers' BLOCKING issues
-       into ONE fix-task (drop duplicates; label each issue with which reviewer
-       raised it) and send it to the task's current owner (`implement`,
-       `expert` or `expert-opus`), then re-review with both. Increment this
-       task's review strike count ONCE per failed round, not per reviewer.
-     - If the two reviewers CONTRADICT each other (one demands what the other
-       calls wrong), don't make the implementer guess: put both positions to
-       the human in a short question with your recommended call.
-     - If `review-grok` is unavailable (preflight found no `grok`) or it fails
-       to boot, continue with `review` alone and tell the human once. If it
-       hangs, the STUCK WORKERS rule applies; don't hold the pipeline on it.
-       Non-blocking issues from either reviewer go into the PR notes, not the
-       fix-task.
+  3. REVIEW (with a hard 3-strike limit). Dispatch `review` (`review`) with the
+     diff + PRD.
+     - If review returns CHANGES-REQUIRED: route the blocking issues back to
+       `implement` as a fix-task, then re-review. Increment this task's review
+       strike count.
      - **If review fails 3 TIMES on this task: STOP THE ENTIRE SWARM.** Cancel all
        running workers (`sys_cancel_task` on each recorded conversation_id), do
        NOT start or continue any other task, and ALERT the human: summarize the
@@ -352,10 +334,9 @@ prompt: |
 
   Roster preflight (FIRST turn, before any dispatch): a Claude provider for you,
   `designer`, `expert-opus`, `review` and `qa`; `codex` (Codex CLI) for `research`, `plan`,
-  `implement` and `expert`; `grok` (Grok Build CLI) for `review-grok`; `pi` (signed in to
-  the openai-codex subscription provider) for `support`, `docs`, `sanitize`, and `host`;
-  `tailscale` for `host`.
-  Run ONE `sys_os_shell("command -v claude codex grok pi tailscale || true")`, record
+  `implement` and `expert`; `pi` (signed in to the openai-codex subscription provider) for
+  `support`, `docs`, `sanitize`, and `host`; `tailscale` for `host`.
+  Run ONE `sys_os_shell("command -v claude codex pi tailscale || true")`, record
   what resolved, and route only to available workers. This is silent plumbing — only
   speak up if a worker is missing. The preflight counts as acting.
 
@@ -385,7 +366,7 @@ terminals:
         type: none
 
 tools:
-  # Thirteen specialists — see agents/<name>/config.yaml.
+  # Twelve specialists — see agents/<name>/config.yaml.
   agents:
     - research
     - plan
@@ -393,7 +374,6 @@ tools:
     - expert
     - expert-opus
     - review
-    - review-grok
     - qa
     - designer
     - sanitize

@@ -19,7 +19,6 @@ and never merges; the human merges the PRs.
 | **expert** | expert implementer | `codex` | `gpt-6.2-astra` | high | DIFFICULT tasks only: hard bugs / failed fixes; Playwright browser (`implement`) |
 | **expert-opus** | fallback expert implementer | `claude-native` | `claude-opus-5-5` | high | takes over a task `expert` declined more than once; different model family (`implement`) |
 | **review** | code reviewer | `claude-native` | `claude-opus-5-5` | high | cross-model diff review (`review`) |
-| **review-grok** | third-family reviewer | `grok` | `grok-4.7` | Grok default | reviews the same diff in parallel; neither GPT nor Claude (`review`) |
 | **qa** | QA / visual-check | `claude-native` | `claude-opus-5-5` | high | run & see: browser/visual (`review`) |
 | **designer** | designer | `claude-native` | `claude-opus-5-5` | high | design, taste, look & feel, UX, style: design brief before build + design review of the live app (`explore`/`review`) |
 | **sanitize** | sanitizer / content-integrity | `pi` (openai-codex) | `openai-codex/gpt-6-luna` | medium | scan diff for invisible/anomalous Unicode; flag possible disclosure signals to the human (`implement`) |
@@ -29,8 +28,7 @@ and never merges; the human merges the PRs.
 
 **Permissions:** the swarm runs headless, no per-action approval prompts. The
 pi workers (`docs`, `host`, `support`, `sanitize`) and the
-`codex` workers (`research`, `plan`, `implement`, `expert`) and the `grok` worker
-(`review-grok`) use **`bypassPermissions`**, which gives them
+`codex` workers (`research`, `plan`, `implement`, `expert`) use **`bypassPermissions`**, which gives them
 uninterrupted headless autonomy directly. The `claude-native` workers (`designer`,
 `expert-opus`, `review`, `qa`) use **`auto`** instead — `bypassPermissions`
 (`--dangerously-skip-permissions`) does
@@ -97,10 +95,7 @@ activates the swarm — the brain answers directly, or (if it can't) dispatches
      decline messages, and the human gets a one-line note. If `expert-opus`
      declines too, the task stops and the human decides. A clarifying question
      or a failed attempt is not a decline.
-4. **review** (Claude Opus **and** Grok, in parallel) — both judge the diff vs
-   the PRD. A round passes only if both pass; blocking issues from both go back
-   as one fix-task, and a failed round counts as one strike. If Grok is
-   unavailable, review continues with Claude alone.
+4. **review** (Claude Opus, cross-model) — judges the diff vs the PRD.
    - fail → back to **implement**, retry.
    - **3 failures → STOP the whole swarm and alert the human** (with the review
      history). No silent looping.
@@ -207,7 +202,6 @@ dev-swarm/
     expert/config.yaml       # codex gpt-6.2-astra (high) — expert implementer (hard tasks)
     expert-opus/config.yaml  # claude-native claude-opus-5-5 (high) — fallback when expert declines twice
     review/config.yaml       # claude-native claude-opus-5-5 (high) — cross-model review
-    review-grok/config.yaml  # grok grok-4.7 (Grok default effort) — third-family review, in parallel
     qa/config.yaml           # claude-native opus-5.5 (high) — QA / visual
     designer/config.yaml     # claude-native claude-opus-5-5 (high) — design brief + design/UX review
     sanitize/config.yaml     # pi openai-codex/gpt-6-luna (medium) — invisible-Unicode / integrity scan
